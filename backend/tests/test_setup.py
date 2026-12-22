@@ -10,6 +10,24 @@ from app.main import create_app
 from app.models import Admin
 
 
+def test_contact_defaults_and_overrides(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    fields = ("PHONE", "PHONE_SECONDARY", "WHATSAPP", "ADDRESS", "OPENING_HOURS", "EMAIL")
+    for field in fields:
+        monkeypatch.delenv(field, raising=False)
+    env.write_text("PHONE=\nWHATSAPP=\nADDRESS=\n", encoding="utf-8")
+    cfg = Settings(_env_file=env, db_path=tmp_path / "contacts.db", uploads=tmp_path / "photos",
+                   admin_password_hash="")
+    with TestClient(create_app(cfg)) as client:
+        assert client.get("/api/contact").json() == {
+            "phone": "0721 453 376", "phone_secondary": "0743 333 327",
+            "whatsapp": "+40743333327", "address": "Str. Ana Argeșanu nr. 2, Slătioara, județul Olt",
+            "opening_hours": "", "email": "",
+        }
+    env.write_text("PHONE_SECONDARY=0700000000\n", encoding="utf-8")
+    assert Settings(_env_file=env).phone_secondary == "0700000000"
+
+
 def test_first_install(tmp_path, monkeypatch):
     path = tmp_path / ".env"
     (tmp_path / ".env.example").write_text("ADMIN_USERNAME=admin\nADMIN_PASSWORD_HASH=\n", encoding="utf-8")

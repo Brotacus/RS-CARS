@@ -8,6 +8,7 @@ export function useSwipe(change){
       const t=e.touches[0]
       start.current=e.touches.length===1?[t.clientX,t.clientY]:null
     },
+    onTouchCancel:()=>{start.current=null},
     onTouchEnd:e=>{
       if(!start.current)return
       const t=e.changedTouches[0]
@@ -28,6 +29,7 @@ export default function Hero(){
       <div className="banner-copy">
         <div className="kicker">Autoturisme rulate</div>
         <h1>Mașina ta.<br/><em>Drumul tău.</em></h1>
+        <p>Alege după marcă, buget și kilometraj.</p>
         <a className="cta accent" href="/masini">Vezi mașinile <ArrowRight/></a>
       </div>
       <div className="show-controls">

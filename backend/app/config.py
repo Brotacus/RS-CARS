@@ -8,16 +8,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / ".env", env_file_encoding="utf-8")
+    # Older installs have blank contact values in .env. Use the defaults below.
+    model_config = SettingsConfigDict(env_file=ROOT / ".env", env_file_encoding="utf-8",
+                                      env_ignore_empty=True)
     site_url: str = "http://127.0.0.1:8000"
     docs_enabled: bool = False
     admin_username: str = "admin"
     admin_password_hash: SecretStr = SecretStr("")
     db_path: Path = ROOT / "data" / "rs_cars.db"
     uploads: Path = ROOT / "uploads"
-    phone: str = ""
-    whatsapp: str = ""
-    address: str = ""
+    phone: str = "0721 453 376"
+    phone_secondary: str = "0743 333 327"
+    whatsapp: str = "+40743333327"
+    address: str = "Str. Ana Argeșanu nr. 2, Slătioara, județul Olt"
     opening_hours: str = ""
     email: str = ""
 

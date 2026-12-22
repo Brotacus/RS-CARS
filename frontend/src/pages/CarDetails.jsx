@@ -5,7 +5,8 @@ import {useResource} from '../api/public'
 import {kmOf,priceOf,nameOf} from '../api/cars'
 import {Badges,Grid,RequestState,Summary} from '../components/CarCard'
 import CarGallery from '../components/CarGallery'
-import {ContactButtons} from '../components/Contact'
+import {ContactButtons,FloatingContact} from '../components/Contact'
+import {reveal} from '../components/reveal'
 import {NotFound} from './Information'
 
 function CopyLink(){
@@ -27,7 +28,7 @@ export default function CarDetails(){
   const result=useResource(path)
   const similar=useResource(result.data?path+'/similar':null)
   if(result.error?.status===404)return <NotFound/>
-  if(!result.data)return <RequestState result={result}/>
+  if(!result.data)return <RequestState detail result={result}/>
   const car=result.data
   const specs=[
     ['Marcă',car.make],['Model',car.model],['Versiune',car.version],['An fabricație',car.year],
@@ -49,13 +50,17 @@ export default function CarDetails(){
         <div className="share-row"><CopyLink/>{car.tiktok_url&&<a href={car.tiktok_url} target="_blank" rel="noopener noreferrer">Vezi pe TikTok <ArrowUpRight/></a>}</div>
       </section>
     </div>
-    <section className="details-part"><h2 className="slashes">Specificații tehnice</h2>
+    <section className="details-part" ref={reveal}><h2 className="slashes">Specificații tehnice</h2>
       <dl>{specs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
-    {car.features.length>0&&<section className="details-part"><h2 className="slashes">Dotări</h2>
+    {car.features.length>0&&<section className="details-part" ref={reveal}><h2 className="slashes">Dotări</h2>
       <div className="equipment">{[...new Set(car.features.map(f=>f.category))].map(group=><div key={group}><h3>{group}</h3>
         {car.features.filter(f=>f.category===group).map(f=><p key={f.id}><Check/>{f.name}</p>)}</div>)}</div>
     </section>}
-    {car.description&&<section className="details-part"><h2 className="slashes">Descriere</h2><p className="car-description">{car.description}</p></section>}
-    {!!similar.data?.length&&<section className="details-part"><h2 className="slashes">Mașini similare</h2><Grid items={similar.data.slice(0,3)}/></section>}
+    {car.description&&<section className="details-part" ref={reveal}><h2 className="slashes">Descriere</h2><p className="car-description">{car.description}</p></section>}
+    {!similar.error&&(!similar.data||similar.data.length>0)&&<section className="details-part">
+      <h2 className="slashes" ref={reveal}>Mașini similare</h2>
+      {similar.data?<Grid items={similar.data.slice(0,3)}/>:<RequestState result={similar} count={3}/>}
+    </section>}
+    <FloatingContact car={car}/>
   </div>
 }

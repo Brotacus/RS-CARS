@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {CarFront,Layers3,Wallet,Fuel,Search,ChevronDown} from 'lucide-react'
 import {useOptions} from '../api/public'
+import {reveal} from './reveal'
 
 export default function QuickSearch(){
   const [make,setMake]=useState('')
@@ -19,7 +20,7 @@ export default function QuickSearch(){
     for(const [key,value] of new FormData(e.target))if(value)params.set(key,value)
     location.assign('/masini'+(params.size?'?'+params:''))
   }
-  return <form className="shell finder" onSubmit={submit} aria-label="Căutare rapidă">
+  return <form className="shell finder" ref={reveal} onSubmit={submit} aria-label="Căutare rapidă">
     {fields.map(([key,label,any,Icon,items])=>
       <label key={key} className="quick-field">
         <span><Icon/>{label}</span>

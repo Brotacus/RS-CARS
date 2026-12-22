@@ -1,5 +1,6 @@
 import {CalendarDays,Gauge,Fuel,Settings2,Zap,ArrowRight,CarFront} from 'lucide-react'
 import {kmOf,priceOf,nameOf,statuses} from '../api/cars'
+import {reveal} from './reveal'
 
 const tiles=['BMW 320d','Audi A6','Volkswagen Passat','Mercedes-Benz C 220 d','Škoda Octavia','BMW X3']
 export function pictures(car){
@@ -28,7 +29,7 @@ export function Summary({car}){
 }
 
 function CarCard({car}){
-  return <article className="vehicle">
+  return <article className="vehicle" ref={reveal}>
     <a className="vehicle-main" href={'/masini/'+car.slug}>
       <div className="vehicle-image">
         <CarImage small photo={pictures(car)[0]} label={nameOf(car)}/><Badges car={car}/>
@@ -47,8 +48,23 @@ export function Grid({items}){
   return <div className="vehicles">{items.map(car=><CarCard key={car.id} car={car}/>)}</div>
 }
 
-export function RequestState({result}){
+function LoadingCopy(){
+  return <div className="loading-copy" aria-hidden="true"><i/><i/><i/><i/></div>
+}
+
+export function RequestState({result,count=9,detail=false}){
   const {error,reload}=result
-  return error?<div className="site-message" role="alert"><p>{error.message}</p><button className="cta outline" onClick={reload}>Încearcă din nou</button></div>:
-    <div className="site-message" role="status">Se încarcă mașinile…</div>
+  if(error)return <div className="site-message" role="alert"><p>{error.message}</p><button className="cta outline" onClick={reload}>Încearcă din nou</button></div>
+  if(detail)return <div className="shell details" role="status" aria-label="Se încarcă anunțul">
+    <div className="breadcrumbs"><span className="loading-crumb"/></div>
+    <div className="detail-top">
+      <div className="gallery-frame skeleton"/>
+      <div className="buy-panel skeleton"><LoadingCopy/></div>
+    </div>
+  </div>
+  return <div className="vehicles" role="status" aria-label="Se încarcă mașinile">
+    {Array.from({length:count},(_,i)=><div className="skeleton loading-card" key={i}>
+      <div className="vehicle-image"/><div className="vehicle-copy"><LoadingCopy/></div>
+    </div>)}
+  </div>
 }

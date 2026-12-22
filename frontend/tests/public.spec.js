@@ -5,6 +5,8 @@ async function snapshot(page,info,name){
     await document.fonts.ready
     await Promise.all([...document.images].filter(el=>el.loading!=='lazy').map(el=>el.decode()))
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
+      .map(a=>a.finished.catch(()=>{})))
   })
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
   await page.screenshot({path:info.outputPath(name+'.png')})
@@ -21,9 +23,7 @@ test('showroom',async({page},info)=>{
   await page.getByLabel('Imaginea următoare').click()
   await expect(page.locator('.showroom-img')).toHaveAttribute('src',/showroom-1/)
   await page.getByLabel('Imaginea anterioară').click()
-  await page.locator('.site-head').getByRole('button',{name:'WhatsApp'}).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('button',{name:'Închide',exact:true}).click()
+  await expect(page.locator('.site-head').getByRole('link',{name:'WhatsApp'})).toHaveAttribute('href',/^https:\/\/wa.me\/40743333327\?text=/)
   await page.locator('[name=make]').selectOption('BMW')
   await expect(page.locator('[name=model] option')).toHaveCount(3)
   await page.locator('[name=model]').selectOption('320d')
@@ -62,6 +62,7 @@ test('showroom',async({page},info)=>{
   await frame.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:275,clientY:120}]})
   await frame.dispatchEvent('touchend',{changedTouches:[{identifier:1,clientX:55,clientY:123}]})
   await expect(page.locator('.photo-count').first()).toContainText('2 / 2')
+  await expect(frame.locator('.gallery-slide:not(.previous) [role=img]')).toHaveAttribute('aria-label',/fotografia 2/)
   if(mobile)await page.getByRole('button',{name:'Deschide meniul'}).click()
   await page.locator('.site-nav a[href="/despre-noi"]').click()
   await expect(page.locator('.info-page h1')).toHaveText('RS CARS')
@@ -83,7 +84,7 @@ test('contact și ecrane înguste',async({page},info)=>{
   await page.goto('/')
   await expect(page.locator('a[href="tel:+40700000000"]').first()).toBeVisible()
   await expect(page.locator('iframe')).toHaveCount(0)
-  await page.getByText('Încarcă harta Google').click()
+  await page.locator('.contact-block').getByText('Încarcă harta Google').click()
   await expect(page.locator('iframe')).toHaveAttribute('src',/maps\?q=Bucure/)
   const widths=info.project.name==='mobil'?[320,360,414,500]:[720,768,920,1024,1280,1920]
   for(const path of ['/','/masini','/masini/bmw-320d-m-sport-2020-1']){
@@ -99,6 +100,51 @@ test('contact și ecrane înguste',async({page},info)=>{
   expect(link).toContain('wa.me/40700000000')
   expect(decodeURIComponent(link)).toContain(page.url())
   expect(decodeURIComponent(link)).toContain('BMW 320d')
+})
+
+test('datele de contact și harta la cerere',async({page})=>{
+  const address='Str. Ana Argeșanu nr. 2, Slătioara, județul Olt'
+  await page.route('https://www.google.com/**',r=>r.abort())
+  for(const path of ['/','/contact']){
+    await page.goto(path)
+    await expect(page.locator('iframe')).toHaveCount(0)
+    for(const selector of ['.contact-block','.site-footer']){
+      const section=page.locator(selector)
+      await expect(section.getByText('0721 453 376',{exact:true})).toHaveAttribute('href','tel:+40721453376')
+      await expect(section.getByText('0743 333 327',{exact:true})).toHaveAttribute('href','tel:+40743333327')
+      await expect(section.getByText('WhatsApp · 0743 333 327')).toHaveAttribute('href','https://wa.me/40743333327')
+      await expect(section.getByText(address)).toBeVisible()
+      const url=new URL(await section.getByText('Obține indicații').getAttribute('href'))
+      expect(url.pathname).toBe('/maps/dir/')
+      expect(url.searchParams.get('destination')).toBe(address)
+      await section.getByText('Încarcă harta Google').click()
+      await expect(section.locator('iframe')).toHaveAttribute('src','https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed')
+    }
+  }
+})
+
+test('încărcare, derulare și mișcare redusă',async({page})=>{
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  await page.route('**/api/cars?*',async route=>{await gate;await route.continue()})
+  await page.goto('/')
+  await expect(page.locator('.loading-card')).toHaveCount(6)
+  release()
+  await expect(page.locator('.vehicle')).toHaveCount(6)
+  await page.evaluate(()=>document.fonts.ready)
+  const before=await page.locator('main').evaluate(el=>el.offsetTop)
+  await page.locator('.vehicle').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('.site-head')).toHaveClass(/compact/)
+  await expect(page.locator('.vehicle').last()).toHaveAttribute('data-reveal','visible')
+  await expect(page.locator('.float-contact a.outline')).toHaveAttribute('href','tel:+40721453376')
+  await expect(page.locator('.float-contact')).toBeVisible()
+  expect(await page.locator('main').evaluate(el=>el.offsetTop)).toBe(before)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.reload()
+  await expect(page.locator('.vehicle')).toHaveCount(6)
+  await expect(page.locator('.vehicle').last()).toHaveCSS('opacity','1')
+  await expect(page.locator('.banner-copy h1')).toHaveCSS('animation-name','none')
+  expect(await page.evaluate(()=>document.getAnimations().length)).toBe(0)
 })
 
 test('publicare din admin, paginare și metadate',async({page,request},info)=>{

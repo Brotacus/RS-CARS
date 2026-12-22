@@ -1,7 +1,8 @@
 import {createContext,useContext,useRef,useState} from 'react'
-import {Phone,Mail,Clock3,MapPin,ArrowUpRight,X,MessageCircle} from 'lucide-react'
+import {Phone,Mail,Clock3,MapPin,ArrowUpRight,X,MessageCircle,Navigation} from 'lucide-react'
 import {useResource,facebook,tiktok} from '../api/public'
 import {nameOf} from '../api/cars'
+import {reveal} from './reveal'
 
 const ContactData=createContext(null)
 export function WhatsApp(){
@@ -12,11 +13,11 @@ export function WhatsApp(){
 }
 
 export function ContactProvider({children}){
-  const {data={},error}=useResource('/contact')
+  const {data,error}=useResource('/contact')
   const [channel,setChannel]=useState('')
   const modal=useRef(null)
   const open=name=>{setChannel(name);modal.current.showModal()}
-  return <ContactData.Provider value={{data,open}}>
+  return <ContactData.Provider value={{data:data||{},open,loading:!error&&!data}}>
     {children}
     <dialog ref={modal} className="contact-modal" aria-labelledby="modal-contact" onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
       <div className="row"><h2 id="modal-contact">Contact RS CARS</h2><button className="icon-btn" aria-label="Închide" onClick={()=>modal.current.close()}><X/></button></div>
@@ -31,10 +32,14 @@ function number(value=''){
   return /^0\d{9}$/.test(raw)?'4'+raw:raw
 }
 
+function displayPhone(value){
+  return number(value).replace(/^40(\d{3})(\d{3})(\d{3})$/, '0$1 $2 $3')
+}
+
 function Channel({value,channel,label,icon,href,style}){
   const {open}=useContext(ContactData)
   const content=<>{icon}<span>{label}</span></>
-  const props={className:'cta '+style,'aria-label':label}
+  const props={className:'cta '+style,'aria-label':label,title:label}
   return value ? <a {...props} href={href}>{content}</a> :
     <button type="button" {...props} onClick={()=>open(channel)}>{content}</button>
 }
@@ -42,12 +47,18 @@ function Channel({value,channel,label,icon,href,style}){
 export function ContactButtons({car}){
   const {data}=useContext(ContactData)
   const tel=number(data.phone),wa=number(data.whatsapp)
-  const message=car?'Bună ziua! Aș dori mai multe detalii despre '+nameOf(car)+' '+car.version+' ('+car.year+'). '+window.location.origin+'/masini/'+car.slug:
+  const message=car?'Bună ziua! Aș dori mai multe detalii despre '+[nameOf(car),car.version].filter(Boolean).join(' ')+' ('+car.year+'). '+window.location.origin+'/masini/'+car.slug:
     'Bună ziua! Aș dori mai multe informații despre mașinile RS CARS.'
   return <div className="contact-buttons">
     <Channel value={tel} channel="apeluri" label="Sună" style="outline" icon={<Phone/>} href={'tel:+'+tel}/>
     <Channel value={wa} channel="WhatsApp" label="WhatsApp" style="accent" icon={<WhatsApp/>} href={'https://wa.me/'+wa+'?text='+encodeURIComponent(message)}/>
   </div>
+}
+
+export function FloatingContact({car}){
+  const {loading}=useContext(ContactData)
+  if(loading)return null
+  return <aside className="float-contact" aria-label="Contact rapid"><ContactButtons car={car}/></aside>
 }
 
 export function SocialLinks(){
@@ -57,34 +68,48 @@ export function SocialLinks(){
   </div>
 }
 
-export function Contacts({fallback=true}){
-  const {data}=useContext(ContactData)
+export function Contacts(){
+  const {data,loading}=useContext(ContactData)
+  if(loading)return <div className="contact-items contact-pending" aria-label="Se încarcă datele de contact" aria-busy="true"/>
   return <div className="contact-items">
-    {data.phone&&<a href={'tel:+'+number(data.phone)}><Phone/>{data.phone}</a>}
-    {data.whatsapp&&<a href={'https://wa.me/'+number(data.whatsapp)}><WhatsApp/>{data.whatsapp}</a>}
+    {[...new Set([data.phone,data.phone_secondary].filter(Boolean))].map(phone=>
+      <a key={phone} href={'tel:+'+number(phone)}><Phone/>{displayPhone(phone)}</a>)}
+    {data.whatsapp&&<a href={'https://wa.me/'+number(data.whatsapp)}><WhatsApp/>WhatsApp · {displayPhone(data.whatsapp)}</a>}
     {data.email&&<a href={'mailto:'+data.email}><Mail/>{data.email}</a>}
     {data.address&&<a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(data.address)} target="_blank" rel="noopener noreferrer"><MapPin/>{data.address}</a>}
     {data.opening_hours&&<span><Clock3/>{data.opening_hours}</span>}
-    {fallback&&!data.phone&&!data.whatsapp&&!data.email&&<a href={facebook} target="_blank" rel="noopener noreferrer"><MessageCircle/>Scrie-ne pe Facebook</a>}
+    {!data.phone&&!data.phone_secondary&&!data.whatsapp&&!data.email&&<a href={facebook} target="_blank" rel="noopener noreferrer"><MessageCircle/>Scrie-ne pe Facebook</a>}
+  </div>
+}
+
+export function Directions(){
+  const {data:{address},loading}=useContext(ContactData)
+  if(loading)return <span className="directions cta" aria-hidden="true"/>
+  if(!address)return null
+  return <a className="cta accent directions" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address)}
+    target="_blank" rel="noopener noreferrer"><Navigation/>Obține indicații</a>
+}
+
+export function LocationMap(){
+  const {data:{address}}=useContext(ContactData)
+  const [show,setShow]=useState(false)
+  return <div className="map-box">
+    {address&&(show?<iframe title="Localizare RS CARS" referrerPolicy="no-referrer"
+      src={'https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed'}/>:
+      <button className="cta outline" onClick={()=>setShow(true)}><MapPin/>Încarcă harta Google</button>)}
   </div>
 }
 
 export function ContactSection({page=false}){
-  const {data}=useContext(ContactData)
-  const [show,setShow]=useState(false)
   const Title=page?'h1':'h2'
-  return <section className="shell contact-block">
+  return <section className="shell contact-block" ref={reveal}>
     <div>
       <div className="kicker">Contact RS CARS</div>
       <Title>Vrei să vezi o mașină?</Title>
       <p>Trimite-ne linkul anunțului și stabilim împreună ziua și ora vizionării.</p>
-      <Contacts fallback={false}/>
-      {data.phone||data.whatsapp?<ContactButtons/>:
-        <a className="cta accent" href={facebook} target="_blank" rel="noopener noreferrer"><MessageCircle/>Scrie-ne pe Facebook</a>}
+      <Contacts/>
+      <Directions/>
     </div>
-    <div className="map-box">
-      {data.address && (show?<iframe title="Localizare RS CARS" referrerPolicy="no-referrer" src={'https://www.google.com/maps?q='+encodeURIComponent(data.address)+'&output=embed'}/>:
-        <button className="cta accent" onClick={()=>setShow(true)}><MapPin/>Încarcă harta Google</button>)}
-    </div>
+    <LocationMap/>
   </section>
 }

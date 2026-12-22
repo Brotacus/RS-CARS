@@ -1,8 +1,9 @@
 import {ArrowRight} from 'lucide-react'
 import {ContactSection,SocialLinks} from '../components/Contact'
+import {reveal} from '../components/reveal'
 
 export function About(){
-  return <div className="shell info-page">
+  return <div className="shell info-page" ref={reveal}>
     <div className="about-copy">
       <div className="kicker">Despre noi</div>
       <h1>RS CARS</h1>
@@ -21,7 +22,7 @@ export function Contact(){
 }
 
 export function Information({cookies}){
-  return <article className="shell reading">
+  return <article className="shell reading" ref={reveal}>
     <div className="kicker">RS CARS</div>
     {cookies?<><h1>Politica de cookie-uri</h1>
       <h2>Catalogul public</h2>

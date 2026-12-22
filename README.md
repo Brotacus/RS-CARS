@@ -1,73 +1,236 @@
-# RS CARS · Etapa 3
+# RS CARS
 
-Aplicația include site-ul public, panoul de administrare React și serviciul FastAPI. În arhivă sunt incluse sursele și interfața compilată din frontend/dist. Pentru a porni versiunea compilată este suficient Python 3.12 cu dependențele din backend/requirements.txt.
+RS CARS is a Romanian used-car catalogue at `/` with an administration panel at `/admin`. FastAPI serves both React interfaces, the API, photos and page metadata from one origin. SQLite stores the listings and admin accounts, while the image files live on disk.
 
-## Testarea site-ului public
+## Run a checkout
 
-1. Intră pe [pagina principală](http://127.0.0.1:8000/). Dacă serviciul este oprit, deschide backend/porneste.bat. Pe o instalare nouă urmează întâi instrucțiunile din secțiunea „Instalare nouă din ZIP”.
-2. Selectează BMW, modelul 320d și un buget de 25.000 €. Cu exemplele DEMO, căutarea va returna un singur anunț.
-3. Deschide [catalogul](http://127.0.0.1:8000/masini). Aplică mai multe filtre, apoi schimbă ordinea prețurilor. Poți trimite linkul cu filtrele aplicate. O pagină conține cel mult nouă anunțuri.
-4. Deschide un anunț. Verifică imaginile, mărirea, specificațiile, dotările, descrierea și linkul către videoclip dacă există. Pe telefon, glisează în galerie. Pe desktop poți folosi și săgețile tastaturii după deschiderea fotografiei.
-5. Folosește „Copiază linkul” și deschide adresa într-o filă nouă. Modificările salvate în admin apar la reîncărcarea paginii. Autoturismele vândute sunt ultimele la sortarea implicită.
-6. Deschide [Contact](http://127.0.0.1:8000/contact), [Despre noi](http://127.0.0.1:8000/despre-noi) și linkurile din subsol. Secțiunea de contact folosește profilurile sociale până la completarea datelor.
+Use Python 3.12 and Node.js 24 with npm. This checkout was tested on Windows with Python 3.12.14 and Node.js 24.20.0. Python 3.11 cannot parse `class Page[T]` in `car_public.py`. Vite accepts Node 20.19+ on the 20.x line or 22.12 and above. Node is only needed to build, develop and test the frontend.
 
-## Înainte de publicare
+Start in the repository root. Build before starting FastAPI because it registers the admin UI and static asset routes when it finds `frontend/dist/index.html` at import time. Git ignores `dist`. If a release archive already contains a matching build, you can skip the npm commands to run it.
 
-Completează în backend/.env variabilele PHONE și WHATSAPP cu numere în format internațional, ADDRESS cu adresa completă, OPENING_HOURS cu programul și EMAIL cu adresa publică. Repornește serviciul după modificări. Fără numere, butoanele oferă contact prin Facebook. Harta apare după completarea adresei și se încarcă doar la cererea vizitatorului. Mesajele WhatsApp pot fi modificate înainte de trimitere.
-
-Fotografiile din banner și ilustrațiile DEMO sunt generate. Pentru anunțurile reale, interfața folosește exclusiv fotografiile încărcate de administrator. Șterge anunțurile DEMO înainte de lansare sau începe cu o bază nouă, fără app.seed. Exemplele nu sunt incluse în sitemap și sunt marcate noindex.
-
-Pentru publicare, configurează SITE_URL cu domeniul HTTPS, dezactivează DOCS_ENABLED și verifică previzualizarea linkurilor de pe domeniul public. Paginile despre confidențialitate și cookie-uri sunt texte de lucru care trebuie completate cu identitatea firmei și revizuite în funcție de găzduire și serviciile folosite. Publicarea este prevăzută în etapa 4.
-
-## Pe calculatorul unde a fost pregătit proiectul
-
-1. Pentru administrare, deschide backend/configureaza-admin.bat. Alege numele de utilizator și o parolă de 12–256 de caractere, apoi repetă parola. La tastare parola rămâne invizibilă. Nu există parolă implicită. Dacă ai creat deja contul, acest pas nu îl modifică.
-2. Deschide [panoul RS CARS](http://127.0.0.1:8000/admin). Dacă serviciul este oprit, pornește backend/porneste.bat și lasă terminalul deschis. Folosește aceeași adresă ca în SITE_URL.
-3. Autentifică-te. În Panou general, apasă o statistică pentru a vedea mașinile din categoria respectivă sau intră la Autoturisme. Mașinile DEMO folosesc în listă imagini ilustrative generate. Ele nu au fotografii reale în galerie. Când adaugi o fotografie, coperta ta înlocuiește ilustrația.
-
-Interfața funcționează pe ecrane mici. Adresa 127.0.0.1 funcționează numai pe calculatorul pe care rulează serviciul. Pentru acces de pe un telefon separat se va configura adresa HTTPS în etapa de publicare. Nu expune serverul local pe internet.
-
-## Probă practică
-
-1. Apasă „Adaugă mașină” și încearcă „Salvează” pentru a vedea rubricile obligatorii. Introdu suma în euro fără separator de mii, de exemplu 15900,50.
-2. Completează datele, alege dotări și selectează două fotografii JPG, PNG sau WebP. Fiecare fotografie poate avea maximum 15 MiB și 32 megapixeli. Poți încărca 30 în total. Pe telefon, folosește săgețile pentru ordine și steaua pentru copertă.
-3. Salvează și caută anunțul în Autoturisme. Schimbă starea direct din listă. Verifică numărătoarea din Panou general.
-4. Redeschide anunțul cu pictograma creion. Schimbă prețul, apoi salvează. La ieșirea dintr-un formular modificat poți renunța sau continua editarea. Dacă sesiunea expiră, reconectează-te cu același cont fără a reîncărca pagina, apoi apasă din nou „Salvează”.
-5. Șterge doar anunțul de probă și confirmă. Deconectează-te cu pictograma din dreapta sus. O nouă accesare a paginii /admin trebuie să ceară autentificarea.
-
-Anunțurile adăugate manual sunt reale și apar imediat în API-ul public. Nu pune VIN-ul în textul public sau în fotografii. Folosește câmpul privat din „Date interne”.
-
-## Instalare nouă din ZIP, pe Windows
-
-Instalează Python 3.12 și extrage arhiva într-un folder nou. Rulează comenzile de mai jos în PowerShell, din directorul principal. Pentru o bază fără exemple, omite comanda app.seed.
+### Windows PowerShell
 
 ```powershell
-Set-Location backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m app.seed
-.\.venv\Scripts\python.exe -m app.setup
-.\porneste.bat
-```
-
-Dacă folosești Linux, utilizează python3.12 și executabilul .venv/bin/python. Pornește serviciul cu `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers` în mediul virtual din backend.
-
-## Dezvoltare și teste
-
-Din directorul principal al proiectului rulează comenzile următoare. Sunt necesare Node.js 22.12+ sau 24, npm și Chrome pentru teste. Dacă nu ai Chrome, instalează Chromium cu `npx playwright install chromium` după npm ci.
-
-```powershell
-Set-Location backend
-.\.venv\Scripts\python.exe -m pytest -q
-Set-Location ..\frontend
+Set-Location frontend
 npm.cmd ci
 npm.cmd run build
-npm.cmd test
+Set-Location ..\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\.venv\Scripts\python.exe -m app.setup
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Testele folosesc un cont generat și baze temporare. Testele Playwright pornesc și opresc automat un server separat și pun capturile în frontend/test-results. Poți rula separat `npm.cmd run test:public` sau `npm.cmd run test:admin`. Pentru dezvoltare, cu backend-ul pornit, rulează `npm.cmd run dev` din frontend și accesează http://127.0.0.1:5173/. Pentru verificarea metadatelor folosește serverul FastAPI de pe portul 8000, după compilare.
+For subsequent starts, `backend\porneste.bat` runs the local server with the same virtual environment. `backend\configureaza-admin.bat` is the Windows shortcut for first-time account setup.
 
-## Date și acces
+### Linux and macOS
 
-Contul se inițializează din .env. Parola se păstrează exclusiv sub formă de hash Argon2id. Nu distribui .env, jurnalele, baza de date sau directorul uploads. Păstrează copii de siguranță pentru backend/data și backend/uploads. Vezi și [ghidul API](backend/README.md).
+```sh
+cd frontend
+npm ci
+npm run build
+cd ../backend
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+test -f .env || cp .env.example .env
+python -m app.setup
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Run `app.setup` only on a fresh install. It prompts for the initial account. For six local DEMO cars, run `python -m app.seed` from `backend/` before starting Uvicorn. On Windows, use `.\.venv\Scripts\python.exe` for `python` in backend commands. The server adds missing equipment options on startup. It never adds demo listings by itself.
+
+Open [the catalogue](http://127.0.0.1:8000/), [admin](http://127.0.0.1:8000/admin) and [the health check](http://127.0.0.1:8000/api/health). The health endpoint runs a SQLite query. It cannot tell you whether images or JavaScript are present.
+
+For live frontend edits, leave Uvicorn running and run `npm run dev` in `frontend/` in a second terminal. Open [Vite](http://127.0.0.1:5173/). `vite.config.js` proxies `/api` and `/uploads` and rewrites the exact development origin to `http://127.0.0.1:8000`. Use port 8000 to check metadata, sitemap, HTTP status codes and the built app.
+
+## Where to make changes
+
+| Path | Responsibility |
+| --- | --- |
+| `backend/app/main.py` | Startup, route registration, origin checks, static mounts and validation errors. |
+| `backend/app/config.py`, `backend/.env.example` | Defaults and install template. Set the actual numbers, address, email and hours in `backend/.env`. |
+| `backend/app/routers/public_cars.py` | Public catalogue and the list of settings exposed by `/api/contact`. |
+| `backend/app/routers/seo.py` | Page titles, descriptions, canonical URLs, Open Graph, car JSON-LD, sitemap and robots. Keep the `<title>RS CARS</title>` marker in `frontend/index.html`. The renderer replaces it before a crawler runs JavaScript. |
+| `backend/app/models/`, `schemas/`, `services/` | SQLAlchemy tables, request/response validation and business logic. Migrations live in `backend/alembic/versions/`. |
+| `frontend/src/main.jsx`, `PublicApp.jsx`, `App.jsx` | The entry point selects the public or admin router from the URL. |
+| `frontend/src/pages/`, `components/` | Romanian text and layout. Edit `Hero.jsx` for the banner, `Information.jsx` for about and policy copy, `Layout.jsx` for navigation and `Contact.jsx` for call links, WhatsApp messages and Maps. Social URLs are in `src/api/public.js`. |
+| `frontend/src/styles/` | Shared colors in `global.css`, public palette and layout in `public.css`, filters in `catalog.css`, gallery in `details.css`, admin styles in `admin.css` and `form.css`. |
+| `frontend/src/styles/motion.css`, `src/components/reveal.js` | Transitions, placeholders and reduced motion. A shared IntersectionObserver reveals each section once. Transforms keep the header's layout height stable. `Hero.jsx` supplies the swipe handler and `CarGallery.jsx` decodes the next image before showing it. |
+| `frontend/public/images/` | Logo, banner and generated illustrations for the six sample listings. The mapping is in `CarCard.jsx`. Real listings use uploaded photos. |
+| `backend/tests/`, `frontend/tests/` | API and browser regression tests. |
+
+To add a car field, start in `models/car.py` and `schemas/car_admin.py`. Add a migration, update `frontend/src/admin/CarForm.jsx` and check the payload in `src/api/cars.js`. For public fields, update `schemas/car_public.py` and the card or detail view. Filters also go through `services/car_service.py`, `CarFilters.jsx` and the query parameter list in `Cars.jsx`.
+
+Keep VIN in the admin schema. The public response models deliberately list the fields that can leave the server. The validator rejects the car's VIN in public text, but cannot detect it in photo pixels.
+
+## Configuration
+
+Settings read `backend/.env` at startup. Process environment values take precedence. Empty values are ignored, so older blank contact settings pick up the defaults in `config.py`. Restart Uvicorn after an edit. Changing `.env.example` alone has no effect on existing installs.
+
+```dotenv
+SITE_URL=http://127.0.0.1:8000
+DOCS_ENABLED=true
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD_HASH=
+PHONE="0721 453 376"
+PHONE_SECONDARY="0743 333 327"
+WHATSAPP=+40743333327
+ADDRESS="Str. Ana Argeșanu nr. 2, Slătioara, județul Olt"
+OPENING_HOURS=
+EMAIL=
+DB_PATH=data/rs_cars.db
+UPLOADS=uploads
+```
+
+The last two lines show the equivalent paths when running from `backend/`. Omit them to use the backend-relative defaults. Explicit relative paths follow the process working directory. Use absolute paths on a server to avoid accidentally creating a new database on the next release.
+
+`SITE_URL` is the exact origin, including the port when needed. Use HTTPS outside loopback and omit any path. `DOCS_ENABLED` defaults to false in code and is true in the development template. It controls `/docs` and `/openapi.json`.
+
+The first number is the quick-call target. Both numbers have separate call links in the home contact section, contact page and footer. WhatsApp uses its own number. The map iframe loads after a click. Directions send the address to Google Maps without requiring the iframe. There are no saved coordinates, so check the destination after changing the address. Email and hours are hidden until supplied.
+
+## Accounts and sessions
+
+`python -m app.setup` migrates the database, prompts for a username and a 12–256 character password, and saves an Argon2id hash in `.env` and the new admin row. A supplied `ADMIN_PASSWORD_HASH` can bootstrap the first account without prompting. Both startup and setup skip account creation once an admin exists. With no hash and no account, the catalogue still works.
+
+A successful login sets an eight-hour `rs_session` cookie scoped to `/api`, with HttpOnly and SameSite Strict. HTTPS origins also set Secure. SQLite stores a SHA-256 digest of the random session token. Login and `GET /api/auth/me` return the CSRF token. Send it as `X-CSRF-Token` on protected writes, including search and logout. The server also checks the Origin header when present on writes to admin and auth routes.
+
+Five failed attempts within 15 minutes for either an IP or a case-folded username block further attempts with HTTP 429. The counters live in SQLite and survive restarts.
+
+### Change an existing password
+
+There is no password reset page or dedicated command. Editing `ADMIN_PASSWORD_HASH` leaves existing accounts unchanged. Stop the service and take the backup described below. From `backend/` with the correct environment, run `python` interactively and paste the following function. Call `change_password()` on a separate line after the definition.
+
+```python
+from getpass import getpass
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+from app.config import Settings
+from app.database import make_engine
+from app.models import Admin, AdminSession
+from app.services.security import HASHER
+
+def change_password():
+    path = Settings().db_path.resolve()
+    print(path)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    name = input("Existing username: ").strip()
+    password = getpass("New password: ")
+    if not 12 <= len(password) <= 256 or password != getpass("Repeat password: "):
+        raise ValueError("Check password length and confirmation")
+    with Session(make_engine(path)) as db:
+        admin = db.scalars(select(Admin).where(Admin.username == name)).one()
+        admin.password_hash = HASHER.hash(password)
+        db.execute(delete(AdminSession).where(AdminSession.admin_id == admin.id))
+        db.commit()
+```
+
+This revokes that account's sessions in the same transaction. Clear the old bootstrap hash in the environment and `.env` so an empty database cannot recreate the old login. Restart and sign in again. A password change does not clear the rate limit.
+
+## HTTP API
+
+All paths below start at the site origin. Use the same browser session for login and subsequent requests. The `/admin` HTML shell is public so the sign-in form can load. FastAPI applies `require_admin` to every `/api/admin` route.
+
+### Public
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/health` | Database connectivity. |
+| `GET /api/contact` | Two phones, WhatsApp, address, hours and email. |
+| `GET /api/filters?make=BMW` | Distinct filter options. The optional make narrows the model list. |
+| `GET /api/cars` | Paginated cards. |
+| `GET /api/cars/{slug}` | Public details, equipment and gallery. |
+| `GET /api/cars/{slug}/similar` | Up to four other unsold matches. The UI shows three. |
+| `POST /api/auth/login` | JSON with `username` and `password`. |
+| `GET /uploads/cars/{file}`, `GET /uploads/thumbnails/{file}` | Processed public images. |
+| `GET /robots.txt`, `GET /sitemap.xml` | Crawl rules and page URLs. |
+
+The car list accepts `q`, `make`, `model`, `fuel`, `gearbox`, `body_type`, `status`, `featured` and paired `_min` / `_max` for `price`, `year` and `mileage`. Price filters use whole euros. Stored and returned `price_cents` uses euro cents. Mileage is in kilometres.
+
+`sort` accepts `newest`, `price_asc` and `price_desc`. The default public sort puts sold vehicles last. Pages start at 1. `page_size` defaults to 12 and accepts 1–60. The home page requests six and the catalogue requests nine. The result contains `items`, `page`, `page_size`, `pages` and `total`.
+
+### Authenticated
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/auth/me`, `POST /api/auth/logout` | Recover the user and CSRF token or end the session. |
+| `GET /api/admin/dashboard`, `GET /api/admin/features` | Status counts and equipment options. |
+| `GET /api/admin/cars`, `POST /api/admin/search` | Admin filters include VIN in the text search. The UI posts JSON to keep VIN out of URLs and access logs. |
+| `GET /api/admin/cars/{id}` | Load a full record for editing. |
+| `POST /api/admin/cars`, `PUT /api/admin/cars/{id}` | Create or replace car fields using JSON. |
+| `PATCH /api/admin/cars/{id}/status` | Send `{"status":"sold"}`. Other values are `available`, `reserved` and `coming_soon`. |
+| `DELETE /api/admin/cars/{id}?confirm=true` | Delete a listing and its photos. |
+| `POST /api/admin/cars/{id}/photos` | Append repeated multipart `files` fields. |
+| `PUT /api/admin/cars/{id}/photos` | Supply every ID in `photo_ids` and select `main_id`. |
+| `DELETE /api/admin/cars/{id}/photos/{photo_id}` | Remove one photo. |
+| `POST /api/admin/listings`, `PUT /api/admin/listings/{id}` | Save the car and gallery together, as the admin form does. |
+
+For the combined form, send multipart `data` as a JSON string containing `car`, `updated_at`, `order` and `cover`. Each entry in `order` is a retained photo ID or `null` for the next new `files` part. Omitted old photos are removed. `cover` is a zero-based position or `null` for an empty gallery. Return the original `updated_at` on edit. A stale value gives 409 so one editor cannot silently overwrite another's form. The separate JSON car update lacks this check.
+
+## Data and migrations
+
+SQLite holds cars, equipment links, photo records, admin accounts, sessions and login attempts. A car's slug is generated once so edits preserve shared links. `uploads/cars/` and `uploads/thumbnails/` contain WebP files with generated names. Keep these directories together with their database.
+
+`services/photo_service.py` accepts static JPEG, PNG and WebP files, up to 15 MiB and 32 million pixels each, with 30 photos per car. It checks the extension, MIME and decoded image, applies EXIF orientation, removes metadata and writes versions bounded by 1920 and 640 pixels. Originals are discarded. Keep source photos separately if you will need them again.
+
+Startup, `app.setup` and `app.seed` all upgrade the configured database to Alembic head. Work on a restored copy before starting new code against live data. From `backend/` with `DB_PATH` pointing to the copy, edit the model and generate a new revision.
+
+```sh
+python -m alembic current
+python -m alembic revision --autogenerate -m "add car field"
+```
+
+Read both migration directions. SQLite batch operations can recreate tables. Check foreign keys and indexes, distinguish renames from drop/add pairs and backfill existing rows before requiring a new column. Keep previously applied revisions unchanged. Apply and verify on the copy.
+
+```sh
+python -m alembic upgrade head
+python -m alembic check
+python -m pytest -q
+```
+
+### Backup and restore
+
+There is no scheduled backup job. Stop Uvicorn and any other writers first. File deletion and the SQLite commit are separate operations, so a busy copy can pair a listing with the wrong files.
+
+1. Record the deployed Git revision or release archive. Save a private copy of the active configuration. Keep secrets and backups outside the web root.
+2. With the service stopped, copy the SQLite database and any adjacent journal, WAL and SHM files plus the entire uploads directory to the same dated backup. Include empty directories. Check that the copied files can be read.
+3. For a restore, preserve the current files separately. Restore the matching database and uploads into clean paths. Point `DB_PATH` and `UPLOADS` there and check permissions for the service user. Avoid overlaying a database on another version's journal files.
+4. Use the matching application revision. Before startup, check `python -m alembic current` and run the following command from `backend/`. The expected results are `ok` and an empty list.
+
+```sh
+python -c "import sqlite3; from app.config import Settings; p=Settings().db_path.resolve(); c=sqlite3.connect(p.as_uri()+'?mode=ro', uri=True); print(c.execute('PRAGMA integrity_check').fetchone()[0], c.execute('PRAGMA foreign_key_check').fetchall())"
+```
+
+Start the service and check login, one thumbnail and its full-size image. A restore brings back old passwords and any sessions still within their expiry window. Review account access before reopening the site.
+
+## Deploy, update and roll back
+
+This repository contains no hosting account settings, service unit, proxy configuration or deployment pipeline. The procedure below assumes a single server with persistent local storage, a process manager and a TLS reverse proxy on the same host. A static host alone cannot run authentication, uploads or per-car metadata.
+
+1. Prepare a separate release directory containing both folders. Install dependencies and build as in the local setup. Keep the Python environment and compiled frontend with that release.
+2. Configure `backend/.env` or the service environment. Set `SITE_URL` to the public origin, for example `https://cars.example.org`, and `DOCS_ENABLED=false`. Use persistent paths outside the release, for example `DB_PATH=/srv/rs-cars/data/rs_cars.db` and `UPLOADS=/srv/rs-cars/uploads`. Grant the service account write access to the data directory and uploads. On first install run `python -m app.setup` there. Skip `app.seed`.
+3. Run the following process from `backend/` with its virtual environment. One worker keeps startup migrations and SQLite writes simple.
+
+```sh
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
+```
+
+4. Forward all paths to Uvicorn. Preserve the public host and origin. Have the proxy replace forwarded client IP and scheme headers with trusted values so the login limiter sees individual IPs. Preserve `Content-Length` for uploads. The application's multipart limit is 451 MiB including overhead. A smaller proxy limit restricts batches earlier. Keep admin and auth responses out of shared caches.
+5. Check `/api/health`, `/api/contact`, `/`, `/admin`, a direct `/masini/{slug}` link and its HTML `og:image`. Request `/api/admin/dashboard` without a cookie and expect 401. Check that the sitemap uses the public host.
+
+For an update, build and test in a new directory first. Keep the previous release. Stop the service, take the paired backup, point the new release at the persistent paths and run `python -m alembic upgrade head` from its backend. Switch the service working directory and interpreter to that release. Restart and repeat the checks before allowing edits.
+
+For rollback, stop the new process. If the schema and file format are compatible, switch the working directory and interpreter back and keep current data. Otherwise save the failed state, restore the pre-update database and uploads together with the old configuration, then run the previous release. Restoring a snapshot loses later edits. Reconcile them from the saved copy before reopening writes.
+
+## Tests and common problems
+
+Run `python -m pytest -q` in `backend/`. In `frontend/` run `npm run build` followed by `npm test`. Use `npm run test:public` or `npm run test:admin` for one suite. The browser runner starts a temporary FastAPI server with a disposable database, photos and credentials. It expects `backend/.venv`. It uses Chrome at the configured Windows path when present. Otherwise run `npx playwright install chromium` first.
+
+- A plain title and description or a missing admin page usually means the build is absent. Rebuild and restart FastAPI. The browser tests use the compiled files too.
+- A 403 after login or on save usually means the browser origin differs from `SITE_URL` or the CSRF token belongs to an older session. Check `localhost` versus `127.0.0.1`, the scheme and port. Sign in again on the configured origin.
+- A 409 on save can mean a duplicate VIN or a stale form. Copy unsaved edits before reloading. A 411 or 413 on uploads can mean missing length, oversized files or a proxy limit. HEIC is unsupported.
+- DEMO cars are visible in the catalogue. They are excluded from the sitemap and have `noindex` detail pages. Remove them through admin before publishing a database used for demos.
+- Opening hours and email are still empty. The privacy and cookie text in `Information.jsx` has no company registration details or hosting-specific disclosures.
+- The backend test client currently emits a Starlette deprecation warning about `httpx`. The pinned versions still run the suite.

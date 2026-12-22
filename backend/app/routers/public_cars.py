@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api", tags=["Catalog public"])
 @router.get("/contact", summary="Date de contact")
 def contact(request: Request):
     return request.app.state.settings.model_dump(include={
-        "phone", "whatsapp", "address", "opening_hours", "email"})
+        "phone", "phone_secondary", "whatsapp", "address", "opening_hours", "email"})
 
 
 @router.get("/cars", response_model=Page[Card], summary="Caută autoturisme")

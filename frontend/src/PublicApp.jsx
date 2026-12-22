@@ -3,7 +3,8 @@ import '@fontsource/barlow-condensed/800-italic.css'
 import './styles/public.css'
 import './styles/catalog.css'
 import './styles/details.css'
-import {ContactProvider} from './components/Contact'
+import './styles/motion.css'
+import {ContactProvider,FloatingContact} from './components/Contact'
 import {Header, Footer} from './components/Layout'
 import Home from './pages/Home'
 import Cars from './pages/Cars'
@@ -18,6 +19,7 @@ function Site(){
       <Header/>
       <main id="continut"><Outlet/></main>
       <Footer/>
+      {!pathname.startsWith('/masini/')&&<FloatingContact/>}
     </div>
   </ContactProvider>
 }

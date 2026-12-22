@@ -1,48 +1,14 @@
-# RS CARS · Backend
+# RS CARS backend
 
-Backend în Python 3.12, FastAPI, SQLAlchemy și SQLite. API-ul catalogului răspunde în JSON. După compilarea frontend-ului, serviciul oferă site-ul la / și panoul la /admin. Vezi și ghidul din directorul principal pentru etapa 3.
+Use the [project README](../README.md) for the initial build, account setup, configuration, migration and deployment commands. Run Python commands from this directory. The Windows shortcuts expect the Python environment in `.venv` here.
 
-## Pornire pe Windows
+## Check the API locally
 
-Deschide PowerShell în folderul backend. Dacă ai deja mediul local .venv pregătit și catalogul DEMO, poți trece direct la configurarea administratorului. Pentru o copie nouă din arhivă rulează comenzile de mai jos cu Python 3.12 instalat.
+Use a development database. The sample below creates a public listing. Set `DOCS_ENABLED=true` in `.env`, restart FastAPI and open [Swagger UI](http://127.0.0.1:8000/docs) at the origin configured in `SITE_URL`. Swagger loads assets from a CDN.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m app.seed
-```
-
-Ultima comandă adaugă șase mașini DEMO fără fotografii. Este opțională. La pornire se creează automat baza SQLite, tabelele, directoarele pentru fotografii și cele 28 de dotări. Mașinile DEMO nu sunt introduse automat la fiecare pornire. Dacă vrei o bază nouă pentru publicare, folosește un fișier SQLite separat și omite pasul de populare DEMO.
-
-## Configurarea administratorului
-
-```powershell
-.\.venv\Scripts\python.exe -m app.setup
-```
-
-Alege numele de utilizator și o parolă de 12–256 de caractere. Parola nu se afișează la tastare. Comanda salvează în .env utilizatorul și hash-ul Argon2id, apoi inițializează contul în SQLite. Poți configura direct ADMIN_USERNAME și ADMIN_PASSWORD_HASH în .env înainte de prima pornire. Dacă baza conține deja un administrator, configurarea inițială nu îi modifică parola. Nu există un cont cu parolă implicită. Fără configurare, catalogul rămâne accesibil, dar autentificarea nu este posibilă.
-
-## Pornirea serviciului local
-
-Dacă serverul este deja pornit, nu porni încă o instanță. Pentru pornirile ulterioare, deschide porneste.bat sau rulează comanda de mai jos. Folosește Ctrl+C în terminalul serverului pentru oprire.
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
-```
-
-- [Verifică serviciul](http://127.0.0.1:8000/api/health) și urmărește câmpul status cu valoarea ok.
-- [Deschide catalogul](http://127.0.0.1:8000/api/cars) și caută total egal cu 6 după popularea DEMO.
-- [Testează filtrele](http://127.0.0.1:8000/api/cars?make=BMW&price_max=23000) și verifică rezultatul BMW 320d.
-- [Deschide documentația interactivă](http://127.0.0.1:8000/docs) pentru apeluri API. Interfața Swagger folosește resurse de pe un CDN.
-- [Verifică protecția panoului](http://127.0.0.1:8000/api/admin/dashboard) într-o fereastră privată. Răspunsul așteptat este 401.
-
-## Probă de administrare în Swagger
-
-1. Deschide POST /api/auth/login, apasă „Try it out”, completează username și password, apoi „Execute”. Folosește exclusiv adresa 127.0.0.1 de mai sus, pentru a corespunde cu SITE_URL.
-2. Browserul păstrează cookie-ul HttpOnly. Copiază câmpul csrf_token primit. Îl poți recupera prin GET /api/auth/me.
-3. Execută GET /api/admin/dashboard. Cu anunțurile DEMO inițiale sunt trei disponibile, una rezervată, una vândută și una în curând.
-4. În POST /api/admin/cars introdu tokenul în antetul x-csrf-token și folosește obiectul de mai jos. Exemplul creează un anunț obișnuit. Șterge-l la final.
+1. Run `POST /api/auth/login` with your local credentials. The browser stores the session cookie. Copy `csrf_token` from the response or retrieve it with `GET /api/auth/me`. Supply it in `X-CSRF-Token` for subsequent writes.
+2. Check `GET /api/admin/dashboard`. A freshly seeded database has three available cars, one reserved, one sold and one coming soon.
+3. Send this JSON to `POST /api/admin/cars` and keep the returned `id` and `slug`. The amount represents EUR 15,250. For equipment IDs, use `GET /api/admin/features`.
 
 ```json
 {
@@ -61,29 +27,12 @@ Dacă serverul este deja pornit, nu porni încă o instanță. Pentru pornirile 
   "color": "Alb",
   "seats": 5,
   "emission_standard": "Euro 6",
-  "feature_ids": [1, 3]
+  "feature_ids": []
 }
 ```
 
-5. În POST /api/admin/cars/{car_id}/photos trimite una sau mai multe fotografii cu parametrul files. Sunt acceptate JPEG, PNG și WebP statice de maximum 15 MiB și 32 megapixeli fiecare, în limita a 30 pe mașină. Serverul salvează două versiuni WebP de maximum 1920 și 640 px, fără original. Evită cadrele în care seria VIN este lizibilă. Nu există recunoaștere automată a textului din fotografii.
-6. PUT pe aceeași adresă acceptă câmpurile photo_ids cu lista completă a identificatorilor în ordinea dorită și main_id cu identificatorul copertei. PATCH /api/admin/cars/{car_id}/status acceptă de exemplu `{"status":"sold"}`.
-7. Verifică GET /api/cars/{slug}, pagina HTML de previzualizare /masini/{slug} și /sitemap.xml. Anunțurile DEMO au noindex și sunt omise din sitemap. Previzualizarea Facebook reală necesită un domeniu public și o fotografie.
-8. Șterge exemplul prin DELETE /api/admin/cars/{car_id} cu confirm=true. Execută POST /api/auth/logout. Pentru toate modificările după autentificare este necesar antetul x-csrf-token.
+4. Upload two images as `files` with `POST /api/admin/cars/{id}/photos`. Use `PUT` at that path with all IDs in `photo_ids` and the selected cover in `main_id`.
+5. Check `GET /api/cars/{slug}`, the source of `/masini/{slug}` and `/sitemap.xml`. The public response must omit VIN. Check the preview image URL against the cover. The protected edit endpoint returns the admin fields.
+6. Delete the test record with `DELETE /api/admin/cars/{id}?confirm=true`. End the session with `POST /api/auth/logout`. A new dashboard request should return 401.
 
-Prețurile din anunțuri sunt stocate în eurocenți. Filtrele price_min și price_max folosesc euro întregi. Valorile status sunt available, reserved, sold și coming_soon. Sortarea acceptă newest, price_asc și price_desc. Paginarea folosește page și page_size.
-
-## Verificări automate
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m alembic check
-.\.venv\Scripts\python.exe -m pip check
-```
-
-Testele folosesc baze și fotografii temporare. Migrarea inițială se află în alembic/versions. Fă o copie a bazei data/rs_cars.db și a directorului uploads înainte de actualizări.
-
-## Configurare pentru etapele următoare
-
-În .env completează PHONE, WHATSAPP, ADDRESS, OPENING_HOURS și EMAIL când sunt disponibile. Repornește serviciul după modificări de configurare. Pentru producție setează SITE_URL la originea HTTPS, DOCS_ENABLED=false și folosește un proxy configurat să transmită corect IP-ul clientului. Sesiunile expiră după 8 ore. După 5 eșecuri în 15 minute, autentificarea este limitată pentru adresa IP și separat pentru utilizator.
-
-Nu distribui fișierul .env, baza de date, jurnalele sau fotografiile private. Arhiva include numai sursele, configurația exemplu și testele.
+For the combined multipart save used by the React form, see `app/routers/listings.py`, `../frontend/src/api/cars.js` and `tests/test_listing.py`. The router parses the JSON string and uploaded files directly from the request. Swagger does not describe that form in full.
