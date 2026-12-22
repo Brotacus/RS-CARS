@@ -1,0 +1,66 @@
+* {box-sizing:border-box}
+:root {
+  color-scheme:dark;
+  --bg:#0e0f11; --panel:#17181b; --field:#1c1d21; --line:#303136;
+  --fg:#f7f7f8; --muted:#a3a5af; --red:#eb202c; --light-red:#ff505a;
+  font:500 15px/1.5 'Manrope Variable',system-ui,sans-serif;
+  color:var(--fg); background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  font-synthesis:none;
+}
+body,h1,h2,h3,p,fieldset {margin:0}
+body {min-width:300px}
+a {color:inherit;text-decoration:none}
+button,input,textarea,select {font:inherit;color:inherit;min-width:0}
+button {border:0;background:none;padding:0;cursor:pointer}
+a,button,input,select,textarea {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a {transition:background .16s,color .16s,border-color .16s}
+button:disabled,select:disabled {opacity:.48;cursor:default}
+strong,b,h1,h2,h3 {font-weight:800}
+h1,h2,h3 {line-height:1.2;letter-spacing:-.04em}
+h1 {font-size:clamp(23px,3vw,34px)}
+h2 {font-size:clamp(18px,2vw,22px)}
+p,.hint {color:var(--muted)}
+small {font-size:13px;font-weight:500;color:var(--muted)}
+svg {width:19px;height:19px;flex-shrink:0;stroke-width:1.8}
+input:not([type=checkbox]),textarea,select {
+  display:block;width:100%;background:var(--field);border:1px solid #38393e;
+  border-radius:9px;padding:0 13px;font-size:16px;min-height:48px;
+}
+textarea {padding-block:12px;resize:vertical}
+input::placeholder,textarea::placeholder {color:#868891}
+select {cursor:pointer}
+:focus-visible {outline:2px solid #ff636a;outline-offset:3px}
+input:not([type=checkbox]):focus,select:focus,textarea:focus {border-color:var(--light-red);outline:0;box-shadow:0 0 0 3px #ec263016}
+.input-icon {position:relative;display:flex;align-items:center}
+.input-icon>svg {position:absolute;left:16px;pointer-events:none;color:var(--muted)}
+.input-icon .icon-btn {position:absolute;right:4px}
+.input-icon input:not([type=checkbox]) {padding-left:46px}
+.input-icon input[name=password] {padding-right:50px}
+.btn,.text-link,.icon-btn {display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;font-size:14px;font-weight:750;line-height:1.3}
+.btn {padding:0 16px;border:1px solid #37383d;border-radius:9px;background:#232428}
+.icon-btn {color:#babcc6;width:44px;min-width:44px;border-radius:9px}
+.text-link {color:#dbdde4}
+.btn.primary {color:white;background:#dd1926;border-color:transparent}
+.row,.actions {display:flex;align-items:center;gap:12px}
+.row {justify-content:space-between}
+.actions {justify-content:flex-end}
+.centered,.empty {min-height:60svh;display:grid;align-content:center;justify-items:center;gap:20px;text-align:center;padding:18px}
+.empty {min-height:280px;background:var(--panel);border-radius:14px}
+.empty svg {width:48px;height:48px;color:var(--muted)}
+.error {font-size:14px;background:#32181d;color:#ffb1b8;border:1px solid #70222d;padding:12px;border-radius:9px;margin-bottom:16px;overflow-wrap:anywhere}
+dialog {width:min(calc(100% - 32px),440px);padding:22px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:inherit}
+dialog::backdrop {background:#000a;backdrop-filter:blur(4px)}
+dialog p {margin:12px 0 26px;overflow-wrap:anywhere}
+dialog p strong {color:white}
+@media (hover:hover) {
+  .btn:hover:not(:disabled),.icon-btn:hover:not(:disabled) {background:#303137;color:white}
+  .primary.btn:hover:not(:disabled) {background:#f12530}
+  .remove:hover:not(:disabled) {color:#ff737b;background:#401e24}
+  .text-link:hover,.car-name:hover {color:var(--light-red)}
+}
+@media(min-width:850px) {
+  input:not([type=checkbox]),textarea,select {font-size:14px}
+}
+@media(prefers-reduced-motion:reduce) { * {transition:none!important} }
