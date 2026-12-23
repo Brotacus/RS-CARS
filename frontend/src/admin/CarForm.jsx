@@ -3,6 +3,7 @@ import {useNavigate,useLocation,useParams,useBlocker} from 'react-router-dom'
 import {ArrowLeft,CarFront,Settings2,Image,CheckSquare,FileText,LockKeyhole,Save} from 'lucide-react'
 import {api} from '../api/client'
 import {cars,nameOf,statuses} from '../api/cars'
+import {registrationLabel} from '../api/vehicleDetails'
 import FeatureSelector from './FeatureSelector'
 import PhotoManager from './PhotoManager'
 import Modal from './Modal'
@@ -10,18 +11,22 @@ import Modal from './Modal'
 const groups = [
   ['Informații generale',CarFront,[
     ['make','Marcă'],['model','Model'],['version','Versiune',null,true],
-    ['year','An fabricație',[1886,new Date().getFullYear()+1]],
+    ['year','Anul fabricației',[1886,new Date().getFullYear()+1]],
     ['mileage','Kilometraj (km)',[0,10000000]],['price','Preț (€)'],
-    ['status','Stare',statuses],['vat_deductible','TVA deductibil','check'],['featured','Anunț promovat','check']
+    ['status','Stare',statuses],['vat_deductible','TVA deductibil confirmat','check'],['featured','Anunț promovat','check']
   ]],
   ['Specificații tehnice',Settings2,[
-    ['fuel','Combustibil',['Benzină','Diesel','Hibrid','Hibrid plug-in','Electric','Benzină + GPL','GPL','GNC','Hidrogen']],
+    ['fuel','Combustibil',['Benzină','Diesel','Hibrid','Hibrid diesel','Hibrid plug-in','Electric','Benzină + GPL','GPL','GNC','Hidrogen']],
     ['gearbox','Cutie de viteze',['Manuală','Automată','Semiautomată','CVT']],
-    ['drivetrain','Tracțiune',['Față','Spate','4x4']],
+    ['drivetrain','Tracțiune',['Față','Spate','4x4','Neprecizată']],
     ['engine_capacity','Capacitate cilindrică (cm³)',[1,30000],true],
     ['power_hp','Putere (CP)',[1,5000]],['body_type','Caroserie',['Sedan','SUV','Break','Hatchback','Liftback','Coupé','Cabrio','Monovolum','Pick-up','Utilitară','Crossover','Altele']],
     ['color','Culoare'],['seats','Număr de locuri',[1,100]],
-    ['emission_standard','Normă de poluare',['Euro 6e','Euro 6d','Euro 6','Euro 5','Euro 4','Euro 3','Euro 2','Euro 1','Non-Euro','Zero emisii']]
+    ['emission_standard','Normă de poluare',['Euro 6e','Euro 6d','Euro 6','Euro 5','Euro 4','Euro 3','Euro 2','Euro 1','Non-Euro','Zero emisii','Neprecizată']],
+    ['first_registration','Data primei înmatriculări','month',true],
+    ['owner_count','Număr de proprietari',[0,2147483647],true],
+    ['country_of_origin','Țara de origine',null,true],
+    ['registered','Înmatriculată',{'':'Neprecizată',true:'Da',false:'Nu'},true]
   ]],
   ['Descriere și videoclip',FileText,[
     ['description','Descriere','textarea',true],['tiktok_url','Link video TikTok',null,true]
@@ -33,6 +38,8 @@ const defaults = Object.fromEntries(fields.map(([key,,kind])=>[key,kind==='check
 function initialValues(car) {
   if(!car)return {...defaults,status:'available',seats:'5',feature_ids:[]}
   const picked = Object.fromEntries(fields.map(([key])=>[key,car[key]??'']))
+  picked.first_registration=registrationLabel(car.first_registration)
+  picked.registered=String(car.registered??'')
   return {...picked,price:(car.price_cents/100).toString().replace('.',','),feature_ids:car.features.map(f=>f.id)}
 }
 
@@ -41,6 +48,16 @@ function validate(values) {
   for(const [key,,kind,optional] of fields) {
     const s = String(values[key]).trim()
     if(!s) {if(!optional) errors[key]='Completează acest câmp.';continue}
+    if(kind==='month'){
+      const [month,year]=s.split('/').map(Number)
+      const now=new Date()
+      if(!/^(0[1-9]|1[0-2])\/[0-9]{4}$/.test(s))
+        errors[key]='Introdu luna și anul în formatul LL/AAAA.'
+      else if(year<Number(values.year))
+        errors[key]='Prima înmatriculare trebuie să fie cel mai devreme în anul fabricației.'
+      else if(year>now.getFullYear() || (year===now.getFullYear() && month>now.getMonth()+1))
+        errors[key]='Prima înmatriculare nu poate fi în viitor.'
+    }
     if(typeof kind?.[0]==='number' && (!/^\d+$/.test(s)||Number(s)<kind[0]||Number(s)>kind[1]))
       errors[key]='Introdu un număr întreg între '+kind[0]+' și '+kind[1]+'.'
     if(key==='price'&&(!/^\d+([.,]\d{1,2})?$/.test(s)||Number(s.replace(',','.'))>100000000))
@@ -54,6 +71,9 @@ function validate(values) {
 function payload(values) {
   const data = {...values,price_cents:Math.round(Number(values.price.replace(',','.'))*100)}
   delete data.price
+  data.first_registration=values.first_registration?values.first_registration.split('/').reverse().join('-'):null
+  data.country_of_origin=values.country_of_origin.trim()||null
+  data.registered=values.registered===''?null:values.registered==='true'
   for(const [key,,kind] of fields)
     if(typeof kind?.[0]==='number')data[key]=String(data[key]).trim()?Number(data[key]):null
   return data
@@ -67,10 +87,15 @@ function Field({field,value,set,error}) {
   const number = typeof kind?.[0]==='number'
   return <div className={'field field-'+key}>
     <label htmlFor={key}>{label}{optional&&<small> · opțional</small>}</label>
-    {choice||key==='status'?<select {...attrs}>
+    {kind==='month'?<input {...attrs} inputMode="numeric" placeholder="LL/AAAA" maxLength="7"
+      onChange={e=>{
+        const digits=e.target.value.replace(/\D/g,'').slice(0,6)
+        set(digits.length>2?digits.slice(0,2)+'/'+digits.slice(2):digits)
+      }}/>:
+    choice||key==='status'||key==='registered'?<select {...attrs}>
       {choice ? <><option value="">Selectează</option>
       {(value&&!kind.includes(value)?[value,...kind]:kind).map(v=><option key={v}>{v}</option>)}</> :
-      Object.entries(statuses).map(([v,n])=><option key={v} value={v}>{n}</option>)}
+      Object.entries(kind).map(([v,n])=><option key={v} value={v}>{n}</option>)}
     </select>:kind==='textarea'?<textarea {...attrs} rows="5" maxLength="12000" placeholder="Istoric, întreținere, detalii despre mașină…"/>:
     <input {...attrs} autoComplete="off" maxLength={({version:140,vin:17,tiktok_url:1024})[key]||80}
       placeholder={({price:'Ex. 15900',vin:'17 caractere',tiktok_url:'https://www.tiktok.com/…'})[key]}

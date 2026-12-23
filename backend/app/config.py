@@ -5,6 +5,13 @@ from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
+SHOWROOM_ADDRESS = "Str. Ana Argeseanu 2, 237410 Slătioara, Județul Olt, România"
+SHOWROOM_MAP = {
+    "name": "RS Auto Rulate",
+    "url": "https://maps.app.goo.gl/dmTNkeDmWobAemkC9",
+    "cid": "1002073717191673569",
+    "coordinates": "44.3920196,24.3232767",
+}
 
 
 class Settings(BaseSettings):
@@ -20,7 +27,7 @@ class Settings(BaseSettings):
     phone: str = "0721 453 376"
     phone_secondary: str = "0743 333 327"
     whatsapp: str = "+40743333327"
-    address: str = "Str. Ana Argeșanu nr. 2, Slătioara, județul Olt"
+    address: str = SHOWROOM_ADDRESS
     opening_hours: str = ""
     email: str = ""
 

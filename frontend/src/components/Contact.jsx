@@ -76,27 +76,33 @@ export function Contacts(){
       <a key={phone} href={'tel:+'+number(phone)}><Phone/>{displayPhone(phone)}</a>)}
     {data.whatsapp&&<a href={'https://wa.me/'+number(data.whatsapp)}><WhatsApp/>WhatsApp · {displayPhone(data.whatsapp)}</a>}
     {data.email&&<a href={'mailto:'+data.email}><Mail/>{data.email}</a>}
-    {data.address&&<a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(data.address)} target="_blank" rel="noopener noreferrer"><MapPin/>{data.address}</a>}
+    {data.address&&<a href={data.location?.url || 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(data.address)} target="_blank" rel="noopener noreferrer"><MapPin/>{data.address}</a>}
     {data.opening_hours&&<span><Clock3/>{data.opening_hours}</span>}
     {!data.phone&&!data.phone_secondary&&!data.whatsapp&&!data.email&&<a href={facebook} target="_blank" rel="noopener noreferrer"><MessageCircle/>Scrie-ne pe Facebook</a>}
   </div>
 }
 
 export function Directions(){
-  const {data:{address},loading}=useContext(ContactData)
+  const {data:{address,location},loading}=useContext(ContactData)
   if(loading)return <span className="directions cta" aria-hidden="true"/>
   if(!address)return null
-  return <a className="cta accent directions" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address)}
+  return <a className="cta accent directions" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(location?.coordinates || address)}
     target="_blank" rel="noopener noreferrer"><Navigation/>Obține indicații</a>
 }
 
 export function LocationMap(){
-  const {data:{address}}=useContext(ContactData)
+  const {data:{address,location}}=useContext(ContactData)
   const [show,setShow]=useState(false)
+  const target=location?.cid?'cid='+encodeURIComponent(location.cid):'q='+encodeURIComponent(address || '')
   return <div className="map-box">
-    {address&&(show?<iframe title="Localizare RS CARS" referrerPolicy="no-referrer"
-      src={'https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed'}/>:
-      <button className="cta outline" onClick={()=>setShow(true)}><MapPin/>Încarcă harta Google</button>)}
+    {address&&(show?<iframe title="Localizare RS CARS" referrerPolicy="no-referrer" allowFullScreen
+      src={'https://www.google.com/maps?'+target+'&hl=ro&z=17&output=embed'}/>:
+      <button className="map-preview" onClick={()=>setShow(true)} aria-label="Încarcă harta Google">
+        <span className="map-pin"><MapPin/></span>
+        <strong>{location?.name || 'RS CARS'}</strong>
+        <span className="map-label">{address}</span>
+        <span className="cta outline">Încarcă harta Google <ArrowUpRight/></span>
+      </button>)}
   </div>
 }
 

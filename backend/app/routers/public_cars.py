@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import SHOWROOM_ADDRESS, SHOWROOM_MAP
 from ..database import get_db
 from ..models import Car
 from ..schemas.car_public import Card, CarDetails, Filters, Page
@@ -13,8 +14,11 @@ router = APIRouter(prefix="/api", tags=["Catalog public"])
 
 @router.get("/contact", summary="Date de contact")
 def contact(request: Request):
-    return request.app.state.settings.model_dump(include={
+    data = request.app.state.settings.model_dump(include={
         "phone", "phone_secondary", "whatsapp", "address", "opening_hours", "email"})
+    if data["address"] == SHOWROOM_ADDRESS:
+        data["location"] = SHOWROOM_MAP
+    return data
 
 
 @router.get("/cars", response_model=Page[Card], summary="Caută autoturisme")

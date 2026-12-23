@@ -13,10 +13,11 @@ FEATURES = {
                 "Tapițerie din piele", "Acces fără cheie", "Pilot automat"],
     "Siguranță": ["ABS", "ESP", "ISOFIX", "Asistență la menținerea benzii", "Cameră 360°",
                   "Senzori de parcare", "Frânare automată"],
-    "Multimedia": ["Apple CarPlay", "Android Auto", "Bluetooth", "Navigație GPS",
-                   "Sistem audio premium", "Încărcare wireless", "Ecran tactil"],
+    "Audio și conectivitate": ["Apple CarPlay", "Android Auto", "Bluetooth", "Navigație GPS",
+                               "Sistem audio premium", "Încărcare wireless", "Ecran tactil"],
     "Exterior": ["Faruri LED", "Jante din aliaj", "Trapă panoramică", "Geamuri fumurii",
                  "Bare longitudinale", "Faruri adaptive", "Oglinzi rabatabile"],
+    "Altele": ["Roată de rezervă", "Kit de reparație pentru anvelope", "Set de anvelope de iarnă"],
 }
 
 DEMOS = [

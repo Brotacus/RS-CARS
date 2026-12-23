@@ -1,3 +1,4 @@
+import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -16,6 +17,8 @@ from .setup import bootstrap_admin
 
 
 def create_app(settings: Settings | None = None):
+    # Windows may have no registered MIME type for the generated photos.
+    mimetypes.add_type("image/webp", ".webp")
     cfg = settings or Settings()
 
     @asynccontextmanager

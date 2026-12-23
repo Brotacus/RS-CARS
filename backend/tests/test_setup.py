@@ -21,9 +21,15 @@ def test_contact_defaults_and_overrides(tmp_path, monkeypatch):
     with TestClient(create_app(cfg)) as client:
         assert client.get("/api/contact").json() == {
             "phone": "0721 453 376", "phone_secondary": "0743 333 327",
-            "whatsapp": "+40743333327", "address": "Str. Ana Argeșanu nr. 2, Slătioara, județul Olt",
+            "whatsapp": "+40743333327", "address": "Str. Ana Argeseanu 2, 237410 Slătioara, Județul Olt, România",
+            "location": {
+                "name": "RS Auto Rulate", "url": "https://maps.app.goo.gl/dmTNkeDmWobAemkC9",
+                "cid": "1002073717191673569", "coordinates": "44.3920196,24.3232767",
+            },
             "opening_hours": "", "email": "",
         }
+        cfg.address = "Altă adresă"
+        assert "location" not in client.get("/api/contact").json()
     env.write_text("PHONE_SECONDARY=0700000000\n", encoding="utf-8")
     assert Settings(_env_file=env).phone_secondary == "0700000000"
 

@@ -27,7 +27,9 @@ def test_gallery(admin, entry):
     assert a["is_main"] and not b["is_main"]
     assert "intern" not in response.text
     for key, width in [("url", 1920), ("thumbnail_url", 640)]:
-        with Image.open(BytesIO(admin.get(a[key]).content)) as image:
+        photo = admin.get(a[key])
+        assert photo.headers["content-type"] == "image/webp"
+        with Image.open(BytesIO(photo.content)) as image:
             assert image.format == "WEBP" and image.width == width and not image.getexif()
     ids = [c["id"], a["id"], b["id"]]
     assert admin.put(url, json={"photo_ids": ids[:2], "main_id": a["id"]}).status_code == 422

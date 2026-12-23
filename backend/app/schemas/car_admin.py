@@ -2,7 +2,7 @@ from datetime import datetime
 import re
 from typing import Annotated
 from urllib.parse import urlsplit, unquote
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from .car_public import CarDetails, Status
 
@@ -26,6 +26,11 @@ class CarInput(BaseModel):
     model: Label
     version: str = Field("", max_length=140)
     year: int = Field(ge=1886, le=datetime.now().year + 1)
+    first_registration: str | None = Field(None, pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$",
+                                           description="Anul și luna, în format AAAA-LL")
+    owner_count: int | None = Field(None, ge=0, le=2147483647)
+    country_of_origin: Label | None = None
+    registered: bool | None = None
     mileage: int = Field(ge=0, le=10_000_000)
     price_cents: int = Field(ge=0, le=10_000_000_000)
     vat_deductible: bool = False
@@ -44,6 +49,15 @@ class CarInput(BaseModel):
     featured: bool = False
     tiktok_url: str | None = Field(None, max_length=1024)
     feature_ids: list[int] = Field(default_factory=list, max_length=200)
+
+    @field_validator("first_registration")
+    @classmethod
+    def validate_registration(cls, value, info: ValidationInfo):
+        if value is not None and not info.data.get("year", 1886) <= int(value[:4]) <= datetime.now().year:
+            raise ValueError("Anul primei înmatriculări este invalid.")
+        if value is not None and value > datetime.now().strftime("%Y-%m"):
+            raise ValueError("Data primei înmatriculări nu poate fi în viitor.")
+        return value
 
     @field_validator("vin")
     @classmethod

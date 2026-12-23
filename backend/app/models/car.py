@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import CheckConstraint, Index
+from sqlalchemy import CheckConstraint, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..database import Base, now
 from .feature import Feature, car_features
@@ -20,6 +20,10 @@ class Car(Base):
     model: Mapped[str]
     version: Mapped[str] = mapped_column(default="")
     year: Mapped[int] = mapped_column(index=True)
+    first_registration: Mapped[str | None] = mapped_column(String(7))
+    owner_count: Mapped[int | None]
+    country_of_origin: Mapped[str | None] = mapped_column(String(80))
+    registered: Mapped[bool | None]
     mileage: Mapped[int] = mapped_column(index=True)
     price_cents: Mapped[int] = mapped_column(index=True)
     vat_deductible: Mapped[bool] = mapped_column(default=False)

@@ -102,8 +102,61 @@ test('contact și ecrane înguste',async({page},info)=>{
   expect(decodeURIComponent(link)).toContain('BMW 320d')
 })
 
+test('specificații, descriere și dotări',async({page},info)=>{
+  const slug='bmw-320d-m-sport-2020-1'
+  const api='/api/cars/'+slug
+  const record=await (await page.request.get(api)).json()
+  const description='Primul paragraf.\nAl doilea rând.\n\nAl doilea paragraf.\nDescriere detaliată.\nUltimul rând.'
+  const item={...record,first_registration:'2021-04',owner_count:0,country_of_origin:'România',
+    registered:false,description,features:[
+      {id:1,name:'ABS',category:'Siguranță'},
+      {id:2,name:'Bluetooth',category:'Audio și conectivitate'},
+      {id:3,name:'Scaune încălzite',category:'Confort'},
+      {id:4,name:'Volan încălzit',category:'Confort'}
+    ]}
+  await page.route('**'+api,route=>route.fulfill({json:item}))
+  await page.goto('/masini/'+slug)
+  const grid=page.locator('.specifications dl')
+  await expect(grid.locator('dt')).toHaveText([
+    'Anul fabricației','Data primei înmatriculări','Capacitate cilindrică','Transmisie','Kilometraj',
+    'Caroserie','Combustibil','Putere','Culoare','Număr de locuri','Tracțiune','Număr de proprietari',
+    'Țara de origine','Normă de poluare','Înmatriculată'
+  ])
+  await expect(grid.locator('dd').nth(1)).toHaveText('04/2021')
+  await expect(grid.locator('dd').nth(11)).toHaveText('0')
+  await expect(grid.locator('dd').last()).toHaveText('Nu')
+  const clip=page.locator('.description-clip')
+  const toggle=page.locator('.read-more')
+  await expect(toggle).toHaveText('Citește mai mult')
+  await expect(clip.locator('p')).toHaveCSS('white-space','pre-wrap')
+  expect(await clip.evaluate(e=>e.clientHeight/parseFloat(getComputedStyle(e.firstChild).lineHeight))).toBeCloseTo(4,1)
+  await toggle.click()
+  await expect(toggle).toHaveText('Citește mai puțin')
+  await expect.poll(()=>clip.evaluate(e=>e.clientHeight>=e.scrollHeight)).toBe(true)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded','false')
+  await expect.poll(()=>clip.evaluate(e=>e.clientHeight<e.scrollHeight)).toBe(true)
+  await expect(page.locator('.equipment h2')).toHaveText(['Audio și conectivitate','Confort','Siguranță'])
+  const widths=info.project.name==='mobil'?[[320,1],[360,2],[390,2]]:[[768,2],[1024,3],[1440,3]]
+  for(const [width,columns] of widths){
+    await page.setViewportSize({width,height:900})
+    const count=el=>getComputedStyle(el).gridTemplateColumns.split(' ').length
+    expect(await grid.evaluate(count)).toBe(columns)
+    expect(await page.locator('.equipment ul').first().evaluate(count)).toBe(width<740?1:2)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await grid.scrollIntoViewIfNeeded()
+  await snapshot(page,info,'grila')
+  Object.assign(item,{registered:null,first_registration:null,owner_count:null,country_of_origin:null,
+    emission_standard:'Neprecizată',engine_capacity:null,drivetrain:'Neprecizată',description:'Text scurt.',features:[]})
+  await page.reload()
+  await expect(grid.locator('dt')).toHaveCount(8)
+  await expect(toggle).toHaveCount(0)
+  await expect(page.locator('.equipment')).toHaveCount(0)
+})
+
 test('datele de contact și harta la cerere',async({page})=>{
-  const address='Str. Ana Argeșanu nr. 2, Slătioara, județul Olt'
+  const address='Str. Ana Argeseanu 2, 237410 Slătioara, Județul Olt, România'
   await page.route('https://www.google.com/**',r=>r.abort())
   for(const path of ['/','/contact']){
     await page.goto(path)
@@ -113,12 +166,13 @@ test('datele de contact și harta la cerere',async({page})=>{
       await expect(section.getByText('0721 453 376',{exact:true})).toHaveAttribute('href','tel:+40721453376')
       await expect(section.getByText('0743 333 327',{exact:true})).toHaveAttribute('href','tel:+40743333327')
       await expect(section.getByText('WhatsApp · 0743 333 327')).toHaveAttribute('href','https://wa.me/40743333327')
-      await expect(section.getByText(address)).toBeVisible()
+      await expect(section.locator('.contact-items').getByText(address)).toHaveAttribute('href','https://maps.app.goo.gl/dmTNkeDmWobAemkC9')
+      await expect(section.locator('.map-preview strong')).toHaveText('RS Auto Rulate')
       const url=new URL(await section.getByText('Obține indicații').getAttribute('href'))
       expect(url.pathname).toBe('/maps/dir/')
-      expect(url.searchParams.get('destination')).toBe(address)
+      expect(url.searchParams.get('destination')).toBe('44.3920196,24.3232767')
       await section.getByText('Încarcă harta Google').click()
-      await expect(section.locator('iframe')).toHaveAttribute('src','https://www.google.com/maps?q='+encodeURIComponent(address)+'&output=embed')
+      await expect(section.locator('iframe')).toHaveAttribute('src','https://www.google.com/maps?cid=1002073717191673569&hl=ro&z=17&output=embed')
     }
   }
 })

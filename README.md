@@ -77,7 +77,7 @@ ADMIN_PASSWORD_HASH=
 PHONE="0721 453 376"
 PHONE_SECONDARY="0743 333 327"
 WHATSAPP=+40743333327
-ADDRESS="Str. Ana Argeșanu nr. 2, Slătioara, județul Olt"
+ADDRESS="Str. Ana Argeseanu 2, 237410 Slătioara, Județul Olt, România"
 OPENING_HOURS=
 EMAIL=
 DB_PATH=data/rs_cars.db
@@ -88,7 +88,9 @@ The last two lines show the equivalent paths when running from `backend/`. Omit 
 
 `SITE_URL` is the exact origin, including the port when needed. Use HTTPS outside loopback and omit any path. `DOCS_ENABLED` defaults to false in code and is true in the development template. It controls `/docs` and `/openapi.json`.
 
-The first number is the quick-call target. Both numbers have separate call links in the home contact section, contact page and footer. WhatsApp uses its own number. The map iframe loads after a click. Directions send the address to Google Maps without requiring the iframe. There are no saved coordinates, so check the destination after changing the address. Email and hours are hidden until supplied.
+The first number is the quick-call target. Both numbers have separate call links in the home contact section, contact page and footer. WhatsApp uses its own number. Email and hours are hidden until supplied.
+
+The map loads after a click. For the default address, `/api/contact` returns the RS Auto Rulate listing from `SHOWROOM_MAP` in `backend/app/config.py`. The embed uses the Google Maps CID as a string to preserve its digits. The address link opens the shared listing and directions use its marker coordinates. Changing `ADDRESS` switches all three to address search until you update `SHOWROOM_ADDRESS` and `SHOWROOM_MAP` together.
 
 ## Accounts and sessions
 
@@ -168,6 +170,43 @@ The car list accepts `q`, `make`, `model`, `fuel`, `gearbox`, `body_type`, `stat
 | `POST /api/admin/listings`, `PUT /api/admin/listings/{id}` | Save the car and gallery together, as the admin form does. |
 
 For the combined form, send multipart `data` as a JSON string containing `car`, `updated_at`, `order` and `cover`. Each entry in `order` is a retained photo ID or `null` for the next new `files` part. Omitted old photos are removed. `cover` is a zero-based position or `null` for an empty gallery. Return the original `updated_at` on edit. A stale value gives 409 so one editor cannot silently overwrite another's form. The separate JSON car update lacks this check.
+
+## Vehicle details
+
+The four new fields are optional. Both admin save routes accept them inside the car object. The public detail response at `GET /api/cars/{slug}` includes them. Catalogue cards keep the smaller response. Include all four values on a full edit. Omitting an optional field on PUT resets it to its default.
+
+| Field | JSON example | Meaning |
+| --- | --- | --- |
+| `first_registration` | `"2021-04"` | Year and month. The form and public card display `04/2021`. The month cannot be in the future or before the manufacture year. |
+| `owner_count` | `2` | Non-negative integer. Zero is distinct from unknown. |
+| `country_of_origin` | `"România"` | Up to 80 characters. |
+| `registered` | `false` | True displays “Da”, false displays “Nu”. |
+
+Use JSON `null` for unknown values. Existing listings start with all four unset. The public page hides blank cards, including the old “Neprecizată” option. A production year alone cannot establish the date of first registration.
+
+`frontend/src/components/VehicleInfo.jsx` owns the card order, icons, expandable description and equipment panel. In `styles/details.css`, cards use one column below 350 px, two from 350 px and three from 1024 px. The description measures the full paragraph when its width or font changes. It only shows a toggle above four lines. Reduced motion disables the transition.
+
+Edit `backend/app/seed.py` for equipment options. Startup adds missing names. Renaming a seeded category or item needs a migration to preserve existing associations. `frontend/src/api/vehicleDetails.js` supplies the category order to both the public panel and the admin checkboxes. Unrecognised categories appear under “Altele”.
+
+## Upgrade an existing RS CARS installation
+
+Revision `b82ea4197d6a` follows `571b2316cebd`. It adds four nullable columns directly to `cars` and renames the existing “Multimedia” category to “Audio și conectivitate” in place. The photo files and feature links keep their IDs. The regular server seeds the additional “Altele” options at startup.
+
+1. Stop the regular server and the optional phone preview. Back up the configured database and uploads together as described below. Save the previous application version and configuration. If rehearsing on a copy, set both `DB_PATH` and `UPLOADS` to the copy and confirm the paths before running migrations.
+2. Keep the existing `.env`, database and uploads. Install the updated source and rebuild in `frontend/` with `npm ci` and `npm run build` (use `npm.cmd` in PowerShell). An archive containing a starter database is for a fresh installation only. Never unpack it over existing data.
+3. From `backend/`, run the commands below. Check the printed paths before the upgrade. On Linux and macOS use `.venv/bin/python` in place of the Windows executable.
+
+```powershell
+.\.venv\Scripts\python.exe -c "from app.config import Settings; s=Settings(); print(s.db_path.resolve(), s.uploads.resolve())"
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+```
+
+4. Confirm the revision is at head. Run the integrity and foreign key check below. Start the regular server before the phone preview, which opens SQLite read-only. Check an existing gallery and selected equipment. Test edits on the copy, including “Nu” and “Neprecizată”. Skip `app.setup` and `app.seed` on an existing installation.
+
+For rollback, keep a separate copy of the new state first. Restoring the pre-upgrade backup and matching release preserves the old data. Downgrading this revision directly drops the four new columns and their contents and requires SQLite 3.35 or later.
 
 ## Data and migrations
 

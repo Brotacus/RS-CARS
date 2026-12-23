@@ -73,7 +73,8 @@ html:has(.site) {scroll-padding-top:88px}
   .banner-copy .cta {animation-delay:165ms}
   [data-reveal=waiting]:not(:focus-within) {opacity:0}
   [data-reveal=visible] {animation:rise .35s ease-out backwards}
-  [data-reveal]:focus-within {opacity:1!important;translate:none!important}
+  [data-reveal]:focus-within {opacity:1!important}
+  [data-reveal]:has(:focus-visible) {translate:none!important}
   .vehicle[data-reveal]:nth-child(3n+2) {animation-delay:40ms}
   .vehicle[data-reveal]:nth-child(3n) {animation-delay:80ms}
   .site-head,.site-head :is(.site-brand,.site-brand img,.site-nav,.contact-buttons,.menu-toggle) {

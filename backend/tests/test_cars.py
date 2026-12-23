@@ -4,8 +4,33 @@ from app.seed import seed_demo
 BASE = "/api/admin/cars"
 
 
+def test_optional_registration_fields(admin, car):
+    fields = dict(first_registration="2021-12", owner_count=2, country_of_origin="România", registered=False)
+    for invalid in [dict(first_registration="2021-13"), dict(first_registration="2020-12"),
+                    dict(first_registration="2099-01"), dict(registered="false"), dict(owner_count=-1),
+                    dict(country_of_origin=car["vin"])]:
+        assert admin.post(BASE, json=car | invalid).status_code == 422
+    result = admin.post(BASE, json=car | fields)
+    assert result.status_code == 201
+    record = result.json()
+    url = f"{BASE}/{record['id']}"
+    public = "/api/cars/" + record["slug"]
+    for path in [url, public]:
+        data = admin.get(path).json()
+        assert {k: data[k] for k in fields} == fields
+    assert "vin" not in admin.get(public).json()
+    assert admin.put(url, json=car | fields | dict(registered=True, owner_count=0)).status_code == 200
+    assert admin.get(public).json()["registered"] is True
+    assert admin.get(public).json()["owner_count"] == 0
+    assert admin.put(url, json=car | dict.fromkeys(fields)).status_code == 200
+    assert all(admin.get(public).json()[key] is None for key in fields)
+
+
 def test_operations_and_public_boundary(admin, car):
-    assert len(admin.get("/api/admin/features").json()) == 28
+    features = admin.get("/api/admin/features").json()
+    assert {f["category"] for f in features} == {
+        "Audio și conectivitate", "Confort", "Siguranță", "Exterior", "Altele"}
+    assert len(features) == len({(f["category"], f["name"]) for f in features})
     created = admin.post(BASE, json=car)
     assert created.status_code == 201, created.text
     data = created.json()

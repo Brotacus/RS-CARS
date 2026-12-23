@@ -29,6 +29,10 @@ class Card(BaseModel):
 
 
 class CarDetails(Card):
+    first_registration: str | None
+    owner_count: int | None
+    country_of_origin: str | None
+    registered: bool | None
     drivetrain: str
     engine_capacity: int | None
     color: str
